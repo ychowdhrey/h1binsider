@@ -179,11 +179,16 @@ add_action('admin_init', function () {
 
 // Add Industries column to Employers admin list
 add_filter('manage_employer_posts_columns', function($columns) {
-  // Insert Industries column after the checkbox
+  // Remove existing Industries column if it exists to prevent duplicates
+  if (isset($columns['taxonomy-industry'])) {
+    unset($columns['taxonomy-industry']);
+  }
+
+  // Insert Industries column after the title
   $new_columns = array();
   foreach ($columns as $key => $value) {
     $new_columns[$key] = $value;
-    if ($key === 'cb') {
+    if ($key === 'title') {
       $new_columns['industries'] = 'Industries';
     }
   }
