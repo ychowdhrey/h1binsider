@@ -177,6 +177,44 @@ add_action('admin_init', function () {
   remove_meta_box('industrydiv', 'employer', 'side');
 });
 
+// Add custom admin column for industries taxonomy
+add_filter('manage_employer_posts_columns', function($columns) {
+  // Ensure the taxonomy column exists
+  if (!isset($columns['taxonomy-industry'])) {
+    $new_columns = [];
+    foreach ($columns as $key => $value) {
+      $new_columns[$key] = $value;
+      // Add industries column after title
+      if ($key === 'title') {
+        $new_columns['taxonomy-industry'] = 'Industries';
+      }
+    }
+    $columns = $new_columns;
+  }
+  return $columns;
+});
+
+// Populate the industries column with actual term names
+add_action('manage_employer_posts_custom_column', function($column_name, $post_id) {
+  if ($column_name === 'taxonomy-industry') {
+    $terms = get_the_terms($post_id, 'industry');
+    if (!is_wp_error($terms) && !empty($terms)) {
+      $term_names = array_map(function($term) {
+        return '<a href="' . esc_url(admin_url('edit.php?post_type=employer&industry=' . $term->slug)) . '">' . esc_html($term->name) . '</a>';
+      }, $terms);
+      echo implode(', ', $term_names);
+    } else {
+      echo '—';
+    }
+  }
+}, 10, 2);
+
+// Make the industries column sortable
+add_filter('manage_edit-employer_sortable_columns', function($columns) {
+  $columns['taxonomy-industry'] = 'taxonomy-industry';
+  return $columns;
+});
+
 if (!function_exists('h1bi_get_term_int_meta')) {
   function h1bi_get_term_int_meta($term_id, $key) {
     $v = get_term_meta((int) $term_id, $key, true);
