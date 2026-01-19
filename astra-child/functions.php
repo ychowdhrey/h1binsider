@@ -177,6 +177,45 @@ add_action('admin_init', function () {
   remove_meta_box('industrydiv', 'employer', 'side');
 });
 
+// Add Industries column to Employers admin list
+add_filter('manage_employer_posts_columns', function($columns) {
+  // Insert Industries column after the checkbox
+  $new_columns = array();
+  foreach ($columns as $key => $value) {
+    $new_columns[$key] = $value;
+    if ($key === 'cb') {
+      $new_columns['industries'] = 'Industries';
+    }
+  }
+  return $new_columns;
+});
+
+// Populate Industries column content
+add_action('manage_employer_posts_custom_column', function($column_name, $post_id) {
+  if ($column_name === 'industries') {
+    $terms = get_the_terms($post_id, 'industry');
+    if (!empty($terms) && !is_wp_error($terms)) {
+      $term_links = array();
+      foreach ($terms as $term) {
+        $term_links[] = sprintf(
+          '<a href="%s">%s</a>',
+          esc_url(admin_url('edit.php?post_type=employer&industry=' . $term->slug)),
+          esc_html($term->name)
+        );
+      }
+      echo implode(', ', $term_links);
+    } else {
+      echo '—';
+    }
+  }
+}, 10, 2);
+
+// Make Industries column sortable
+add_filter('manage_edit-employer_sortable_columns', function($columns) {
+  $columns['industries'] = 'industries';
+  return $columns;
+});
+
 if (!function_exists('h1bi_get_term_int_meta')) {
   function h1bi_get_term_int_meta($term_id, $key) {
     $v = get_term_meta((int) $term_id, $key, true);
